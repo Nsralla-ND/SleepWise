@@ -1,0 +1,26 @@
+{
+  "publisher_page": "https://www.kaggle.com/datasets/uom190346a/sleep-health-and-lifestyle-dataset",
+  "download_url": "https://www.kaggle.com/api/v1/datasets/download/uom190346a/sleep-health-and-lifestyle-dataset",
+  "sha256": "1efe7b6f781ff88078d08d81fe136cff98b1b0c32560f35f8650ca5984b77841",
+  "rows": 374,
+  "columns": [
+    "Person ID",
+    "Gender",
+    "Age",
+    "Occupation",
+    "Sleep Duration",
+    "Quality of Sleep",
+    "Physical Activity Level",
+    "Stress Level",
+    "BMI Category",
+    "Blood Pressure",
+    "Heart Rate",
+    "Daily Steps",
+    "Sleep Disorder"
+  ],
+  "target_counts": {
+    "Insomnia": 77,
+    "None": 219,
+    "Sleep Apnea": 78
+  }
+}
