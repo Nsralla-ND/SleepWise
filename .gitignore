@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+artifacts/*.joblib
+artifacts/model_manifest.json
+artifacts/live_results.json
+*.log
+.DS_Store
