@@ -1,0 +1,102 @@
+{
+  "rows": 374,
+  "raw_columns": 13,
+  "features": 12,
+  "sha256": "1efe7b6f781ff88078d08d81fe136cff98b1b0c32560f35f8650ca5984b77841",
+  "class_counts": {
+    "No disorder": 219,
+    "Insomnia": 77,
+    "Sleep Apnea": 78
+  },
+  "unique_profiles": 109,
+  "duplicate_profile_rows": 265,
+  "conflicting_profiles": 22,
+  "missing_predictors": {
+    "Age": 0,
+    "Sleep Duration": 0,
+    "Quality of Sleep": 0,
+    "Physical Activity Level": 0,
+    "Stress Level": 0,
+    "Heart Rate": 0,
+    "Daily Steps": 0,
+    "Systolic": 0,
+    "Diastolic": 0,
+    "Gender": 0,
+    "Occupation": 0,
+    "BMI Category": 0
+  },
+  "categories": {
+    "Gender": [
+      "Female",
+      "Male"
+    ],
+    "Occupation": [
+      "Accountant",
+      "Doctor",
+      "Engineer",
+      "Lawyer",
+      "Manager",
+      "Nurse",
+      "Sales Representative",
+      "Salesperson",
+      "Scientist",
+      "Software Engineer",
+      "Teacher"
+    ],
+    "BMI Category": [
+      "Normal",
+      "Obese",
+      "Overweight"
+    ]
+  },
+  "numeric_ranges": {
+    "Age": {
+      "min": 27.0,
+      "max": 59.0
+    },
+    "Sleep Duration": {
+      "min": 5.8,
+      "max": 8.5
+    },
+    "Quality of Sleep": {
+      "min": 4.0,
+      "max": 9.0
+    },
+    "Physical Activity Level": {
+      "min": 30.0,
+      "max": 90.0
+    },
+    "Stress Level": {
+      "min": 3.0,
+      "max": 8.0
+    },
+    "Heart Rate": {
+      "min": 65.0,
+      "max": 86.0
+    },
+    "Daily Steps": {
+      "min": 3000.0,
+      "max": 10000.0
+    },
+    "Systolic": {
+      "min": 115.0,
+      "max": 142.0
+    },
+    "Diastolic": {
+      "min": 75.0,
+      "max": 95.0
+    }
+  },
+  "class_by_gender": {
+    "Female": {
+      "No disorder": 82,
+      "Insomnia": 36,
+      "Sleep Apnea": 67
+    },
+    "Male": {
+      "No disorder": 137,
+      "Insomnia": 41,
+      "Sleep Apnea": 11
+    }
+  }
+}
