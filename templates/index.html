@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SleepWise | Sleep disorder prediction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main>
+        <header>
+            <p class="brand">SleepWise</p>
+            <h1>Try a prediction</h1>
+            <p>The form starts with example values. Change any field to try a different profile.</p>
+        </header>
+
+        <form id="prediction-form" method="post">
+            <div class="fields">
+                {% for name, label, minimum, maximum, step, example in number_fields %}
+                <label>
+                    {{ label }}
+                    <input type="number" name="{{ name }}" min="{{ minimum }}"
+                           {% if maximum is not none %}max="{{ maximum }}"{% endif %}
+                           step="{{ step }}" value="{{ example }}" required>
+                </label>
+                {% endfor %}
+                {% for name, choices, example in select_fields %}
+                <label>
+                    {{ name }}
+                    <select name="{{ name }}" required>
+                        {% for choice in choices %}
+                        <option value="{{ choice }}"{% if choice == example %} selected{% endif %}>{{ choice }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                {% endfor %}
+            </div>
+            <button type="submit">Predict category</button>
+            <p id="prediction-result" role="status"></p>
+        </form>
+    </main>
+    <script>
+        const form = document.querySelector("#prediction-form");
+        const result = document.querySelector("#prediction-result");
+
+        form.addEventListener("input", () => {
+            result.textContent = "";
+        });
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            result.textContent = "Predictions will be available once the trained model is connected.";
+        });
+    </script>
+</body>
+</html>
