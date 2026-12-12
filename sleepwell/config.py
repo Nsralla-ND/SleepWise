@@ -5,7 +5,7 @@ import os
 os.environ.setdefault('LOKY_MAX_CPU_COUNT', '2')
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_PATH = ROOT / 'data' / 'Sleep_health_and_lifestyle_dataset.csv'
+DATA_PATH = ROOT / 'data' / 'data' / 'Sleep_health_and_lifestyle_dataset.csv'
 ARTIFACTS = ROOT / 'artifacts'
 REPORTS = ROOT / 'reports'
 TARGET = 'Sleep Disorder'
