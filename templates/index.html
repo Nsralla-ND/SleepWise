@@ -1,27 +1,106 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SleepWise | Sleep disorder prediction</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SleepWise • Model comparison</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <main>
-        <header>
-            <p class="brand">SleepWise</p>
-            <h1>Try a prediction</h1>
-            <p>The form starts with example values. Change any field to try a different profile.</p>
-        </header>
-
-        <form id="prediction-form" method="post">
-            <div class="fields">
+<main>
+<header>
+    <strong>SleepWise</strong>
+    <nav><a href="#data">Dataset</a><a href="#lab">Models</a><a href="#results">Evaluation</a><a href="#predict">Predict</a></nav>
+</header>
+<section id="data">
+    <h1>Sleep and lifestyle</h1>
+    <p>{{ audit.rows }} records · {{ audit.features }} predictors · Target: Sleep Disorder</p>
+    <div class="pair">
+    {% for title, series, limit in [('Class balance', audit.class_counts, audit.rows), ('Mean sleep by BMI category (hours)', means, 10)] %}
+        <div><h3>{{ title }}</h3>
+        {% for label, count in series.items() %}
+            <div class="bar">{{ label }}<meter min="0" max="{{ limit }}" value="{{ count }}"></meter>{{ count }}</div>
+        {% endfor %}
+        </div>
+    {% endfor %}
+    </div>
+    <details><summary>Explore the 12 predictors and duplicate profiles</summary>
+        <p>{{ audit.numeric_ranges.keys()|join(', ') }}, {{ audit.categories.keys()|join(', ') }}.</p>
+        <p>{{ audit.unique_profiles }} distinct profiles. {{ audit.conflicting_profiles }} have conflicting labels.</p>
+    </details>
+</section>
+<section id="lab">
+    <h2>Compare models</h2>
+    <form class="tools" method="post" action="#lab">
+        <label>Dataset<select name="dataset" required><option value="">Select data</option>
+        <option value="sleep" selected>Sleep Health and Lifestyle</option></select></label>
+        <label>Model<select name="model">{% for name in names %}
+        <option {% if selected == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+        <button name="action" value="load">Load saved model</button>
+        <button name="action" value="train">Train and save</button>
+    </form>
+    {% if message and not detail %}<p role="status">{{ message }}</p>{% endif %}
+    {% if message and detail and 'action' in values and values.action == 'train' %}<p>{{ message }}</p>{% endif %}
+    {% if rows %}
+    <p><b>{{ rows[0].name }}</b> leads {{ rows|length }} saved models by mean five-fold macro F1.
+    Each class counts equally. CV shows mean ± standard deviation.</p>
+    <div class="scroll"><table>
+        <tr><th>Model</th><th>CV accuracy</th><th>CV F1</th><th>Test accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr>
+        {% for r in rows %}
+        <tr {% if r.name == selected %}class="active"{% endif %}><th>{{ r.name }}</th>
+        {% for metric in ['accuracy','f1_macro'] %}
+        <td>{{ '%.3f ± %.3f'|format(r.cv['mean_test_'+metric],r.cv['std_test_'+metric]) }}</td>{% endfor %}
+        {% for metric in ['accuracy','macro_precision','macro_recall','macro_f1','auc'] %}
+        <td>{{ '%.3f'|format(r.scores[metric]) }}</td>{% endfor %}</tr>
+        {% endfor %}
+    </table></div>
+    <p>Stratified split · 261 training / 113 test · Seed 42. {{ rows[0].shared_profiles }} profiles appear on both sides, which can inflate scores. Precision, recall, F1 and AUC use macro averages.</p>
+    {% endif %}
+</section>
+{% if detail %}
+<section id="results">
+    <h2>{{ selected }} evaluation</h2>
+    <p>Best parameters · {% for k,v in detail.params.items() %}{{ k }} = {{ v }}  {% endfor %}</p>
+    <div class="pair">
+    <div><h3>Confusion matrix</h3><p>Rows are actual labels. Columns are predictions.</p>
+    <div class="scroll"><table><tr><th></th>{% for label in labels %}<th>{{ label }}</th>{% endfor %}</tr>
+    {% for row in detail.scores.confusion_matrix %}{% set i = loop.index0 %}
+    <tr><th>{{ labels[i] }}</th>{% for n in row %}<td {% if loop.index0 == i %}class="active"{% endif %}>{{ n }}</td>{% endfor %}</tr>
+    {% endfor %}</table></div></div>
+    <div><h3>ROC curves · one vs rest</h3>
+    <svg viewBox="0 0 360 205" role="img" aria-label="ROC curves by category">
+        <path d="M38 10 V172 H198 M38 172 L198 12" fill="none" stroke="#a7b5bf"/>
+        <text x="26" y="176">0</text><text x="24" y="16">1</text><text x="196" y="185">1</text>
+        <text x="65" y="201">False positive rate</text><text transform="translate(13 142) rotate(-90)">True positive rate</text>
+        {% for label,curve in detail.scores.roc.items() %}
+        {% set color = ['#006b60','#bb4a19','#4556af'][loop.index0] %}
+        <polyline fill="none" stroke="{{ color }}" stroke-width="2" points="{% for x in curve.fpr %}{{ 38+160*x }},{{ 172-160*curve.tpr[loop.index0] }} {% endfor %}"/>
+        <text x="213" y="{{ 44*loop.index }}" fill="{{ color }}">{{ label }}</text>
+        <text x="213" y="{{ 44*loop.index+16 }}">AUC {{ '%.3f'|format(curve.auc) }}</text>
+        {% endfor %}
+    </svg></div></div>
+    <h3>Feature importance</h3>
+    {% set ranked = detail.importance|dictsort(by='value',reverse=true) %}
+    <p>Shuffling {{ ranked[0][0] }} reduced training macro F1 the most. A larger drop means the model relied more on that field. Each score averages five shuffles.</p>
+    {% for label, score in ranked[:5] %}
+    <div class="bar">{{ label }}<meter max="{{ ranked[0][1] }}" value="{{ score }}"></meter>{{ '%.3f'|format(score) }}</div>
+    {% endfor %}
+</section>
+<section id="predict">
+    <h2>Try a prediction with {{ selected }}</h2>
+    <p>Use the sample values or enter a profile within the dataset ranges. For coursework only.</p>
+    {% if prediction %}<h3 role="status">Predicted category: {{ prediction }}</h3>
+    {% elif values.get('action') == 'predict' %}<p role="alert">{{ message }}</p>{% endif %}
+    <form method="post" action="#predict">
+        <input type="hidden" name="model" value="{{ selected }}">
+        <input type="hidden" name="action" value="predict">
+<div class="fields">
                 {% for name, label, minimum, maximum, step, example in number_fields %}
                 <label>
                     {{ label }}
                     <input type="number" name="{{ name }}" min="{{ minimum }}"
                            {% if maximum is not none %}max="{{ maximum }}"{% endif %}
-                           step="{{ step }}" value="{{ example }}" required>
+                           step="{{ step }}" value="{{ values.get(name, example) }}" required>
                 </label>
                 {% endfor %}
                 {% for name, choices, example in select_fields %}
@@ -29,27 +108,11 @@
                     {{ name }}
                     <select name="{{ name }}" required>
                         {% for choice in choices %}
-                        <option value="{{ choice }}"{% if choice == example %} selected{% endif %}>{{ choice }}</option>
+                        <option value="{{ choice }}"{% if choice == values.get(name, example) %} selected{% endif %}>{{ choice }}</option>
                         {% endfor %}
                     </select>
                 </label>
                 {% endfor %}
             </div>
-            <button type="submit">Predict category</button>
-            <p id="prediction-result" role="status"></p>
-        </form>
-    </main>
-    <script>
-        const form = document.querySelector("#prediction-form");
-        const result = document.querySelector("#prediction-result");
 
-        form.addEventListener("input", () => {
-            result.textContent = "";
-        });
-        form.addEventListener("submit", (event) => {
-            event.preventDefault();
-            result.textContent = "Predictions will be available once the trained model is connected.";
-        });
-    </script>
-</body>
-</html>
+<button>Predict category</button></form></section>{% endif %}</main></body></html>
