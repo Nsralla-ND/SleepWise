@@ -91,3 +91,8 @@ th,td {text-align:left;padding:.65rem;border-bottom:1px solid #dde4eb}
 svg {width:100%;max-width:30rem;font-size:11px}
 [role=alert] {color:#992e14}
 @media(max-width:600px){section{padding:1rem}nav{font-size:.9rem}.bar{font-size:.8rem}}
+
+.upload {background:#f1f8f7;padding:1rem;border-radius:.6rem;margin:1rem 0}
+.upload summary {color:#00665c;font-weight:bold}
+.upload a {text-decoration:underline}
+.upload input {max-width:100%}

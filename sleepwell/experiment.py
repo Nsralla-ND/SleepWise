@@ -37,9 +37,9 @@ def evaluate(model, X, y):
     return scores
 
 
-def train(name):
+def fit_model(name, data):
     estimator, grid = candidates()[name]
-    X, y, groups, _, audit = load_data()
+    X, y, groups, _, audit = data
     train_rows, test_rows, cv = course_split(X, y)
     features = X.iloc[train_rows]
     # XGBoost requires contiguous integer labels. Use one mapping for all models.
@@ -65,12 +65,17 @@ def train(name):
                                      n_repeats=5, random_state=SEED)
     results["importance"] = dict(zip(FEATURES, changes.importances_mean.tolist()))
     results["scores"] = evaluate(model, X.iloc[test_rows], y.iloc[test_rows])
+    return {"model": model, "results": results}
+
+
+def train(name):
+    bundle = fit_model(name, load_data())
     ARTIFACTS.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=ARTIFACTS) as folder:
         tmp = os.path.join(folder, "model.joblib")
-        joblib.dump({"model": model, "results": results}, tmp)
+        joblib.dump(bundle, tmp)
         os.replace(tmp, artifact_path(name))
-    return results
+    return bundle["results"]
 
 
 def load_saved(name, digest):
