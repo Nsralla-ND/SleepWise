@@ -1,4 +1,9 @@
 from threading import Lock
+from secrets import token_bytes
+from flask import send_file
+from sleepwell.config import DATA_PATH
+from sleepwell.uploads import active_upload, read_upload
+from sleepwell.experiment import fit_model
 
 from flask import Flask, render_template, request
 
@@ -7,7 +12,8 @@ from sleepwell.data import load_data, validate_prediction
 from sleepwell.experiment import NAMES, compare, load_saved, train
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 32768
+app.config["MAX_CONTENT_LENGTH"] = 1_100_000
+app.secret_key = token_bytes(32)
 training = Lock()
 # Field names match the columns expected by the preprocessing pipeline.
 NUMBER_FIELDS = (
@@ -35,52 +41,80 @@ SELECT_FIELDS = (
 
 
 
+@app.get("/example.csv")
+def example():
+    return send_file(DATA_PATH, as_attachment=True)
+
+
+@app.errorhandler(413)
+def too_large(error):
+    return "Upload too large. Go back and select a CSV under 1 MB.", 413
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
-    X, _, _, _, audit = load_data()
     selected = request.form.get("model", NAMES[0])
     action = request.form.get("action", "view")
+    if selected not in NAMES or request.form.get("dataset", "sleep") not in ("sleep", "upload"):
+        return "Unknown model or dataset", 400
+    error = ""
     message = ""
     prediction = None
-    if selected not in NAMES or request.form.get("dataset", "sleep") != "sleep":
-        return "Unknown model or dataset", 400
+    if action == "upload":
+        try:
+            active_upload(read_upload(request.files.get("csv")))
+        except (ValueError, OverflowError) as exc:
+            error = str(exc)[:200]
+    elif action == "reset":
+        active_upload(clear=True)
+
+    active = active_upload()
+    data, models = active if active else (load_data(), {})
+    X, _, _, _, audit = data
+    # Reject stale forms after a reset, replacement or server restart.
+    token = audit["sha256"] if active else "sleep"
+    if action in ("train", "load", "predict") and request.form.get("source", "sleep") != token:
+        return "Dataset changed or expired. Reopen SleepWise and select your dataset again.", 409
     if action == "train":
         if not training.acquire(blocking=False):
             return "Training is in progress. Try again shortly.", 409
         try:
-            train(selected)
+            if active:
+                models[selected] = fit_model(selected, data)
+            else:
+                train(selected)
             message = f"{selected} trained and saved."
         finally:
             training.release()
 
-    rows = []
-    current = None
-    for name in NAMES:
-        saved = load_saved(name, audit["sha256"])
-        if saved:
-            rows.append(saved["results"])
-            if name == selected:
-                current = saved
-    rows = compare(rows)
-    if action == "view" and request.method == "GET" and rows:
+    def get_model(name):
+        return models.get(name) if active else load_saved(name, audit["sha256"])
+
+    rows = compare([saved["results"] for name in NAMES if (saved := get_model(name))])
+    if action in ("view", "reset") and rows:
         selected = rows[0]["name"]
-        current = load_saved(selected, audit["sha256"])
+    current = get_model(selected)
     if not current:
         message = f"Train {selected} to see its results and make predictions."
     elif action == "predict":
         try:
             row = validate_prediction(request.form.to_dict(), audit)
             prediction = LABELS[current["model"].predict(row)[0]]
-        except ValueError as error:
-            message = str(error)
+        except ValueError as exc:
+            message = str(exc)
 
     bounds = audit["numeric_ranges"]
-    numbers = [(key, label, bounds[key]["min"], bounds[key]["max"], step, example)
+    sample = X.iloc[0].fillna(X.median(numeric_only=True))
+    numbers = [(key, label, bounds[key]["min"], bounds[key]["max"],
+                "any" if active else step, sample[key] if active else example)
                for key, label, _, _, step, example in NUMBER_FIELDS]
+    choices = [(key, options, sample[key] if sample[key] in options else options[0])
+               for key, options in audit["categories"].items()]
     return render_template(
         "index.html", audit=audit, labels=LABELS, names=NAMES, selected=selected,
         rows=rows, detail=current["results"] if current else None,
         message=message, prediction=prediction, number_fields=numbers,
-        select_fields=SELECT_FIELDS, values=request.form,
+        select_fields=choices if active else SELECT_FIELDS, values=request.form,
+        uploaded=bool(active), source=token, upload_error=error,
         means=X.groupby("BMI Category")["Sleep Duration"].mean().round(2).to_dict()
-    )
+    ), 400 if error else 200

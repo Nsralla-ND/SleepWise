@@ -47,3 +47,22 @@ Build the Dockerfile with docker build -t sleepwise . and run docker run --rm -p
 - [Short captioned demo](reports/SleepWise_Demo.mp4)
 - [App screenshots](reports/screenshots)
 - [Detailed scores, grids selected and curve coordinates](reports/comparison.json)
+
+## Compare models on another sleep CSV
+
+In Compare models, open Upload a sleep CSV and download the example to see the exact
+13 headers. Use de-identified coursework data only. Select a UTF-8 comma-separated
+file and click Use CSV. Include unique Person IDs, pressure like 120/80 and at least
+eight rows for each target (None or No disorder, Insomnia, Sleep Apnea). The limit
+is 1 MB, 3,000 rows, 100 characters per field and 50 values per categorical column.
+
+Choose a model and click Train and save. Repeat to compare more models on this file.
+Load saved model and Predict category use only the active dataset. The built-in
+models and reports are unchanged. The published scores refer to the built-in CSV.
+
+The app deletes its temporary CSV after parsing. Uploaded predictors, labels and
+fitted models are cached in memory for this browser on a single server process.
+Replacing the CSV or using Clear CSV removes the previous entry. Restarting the
+process clears all uploads. Entries expire after an hour of inactivity on the next
+cache access and the oldest entry is evicted above 12 sessions. Use a single
+process as in the included Waitress command. Do not use real patient data.
