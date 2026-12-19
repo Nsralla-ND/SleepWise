@@ -2,6 +2,10 @@
 
 Compare five classifiers for No disorder, Insomnia and Sleep Apnea on the bundled [Sleep Health and Lifestyle Dataset](https://www.kaggle.com/datasets/uom190346a/sleep-health-and-lifestyle-dataset). This coursework uses recorded labels and cannot establish a diagnosis.
 
+## Live Application
+
+[Launch SleepWise](https://sleepwise-q375.onrender.com/)
+
 ## Run locally
 
 From the repository root with Python 3.12, create and activate a virtual environment. On Windows PowerShell run
