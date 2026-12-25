@@ -7,25 +7,62 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<main>
-<header>
-    <strong>SleepWise</strong>
-    <nav><a href="#data">Dataset</a><a href="#lab">Models</a><a href="#results">Evaluation</a><a href="#predict">Predict</a></nav>
-</header>
+<header><div class="wrap">
+    <a class="brand" href="#data"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#6652dc" d="M27 27A15 15 0 0 1 13 2a15 15 0 1 0 14 25"/><path fill="#9076fc" d="M23 2q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9M32 17q0 4 4 4-4 0-4 4 0-4-4-4 4 0 4-4"/></svg>SleepWise</a>
+    <nav aria-label="Sections"><a href="#data">Dataset</a><a href="#lab">Models</a>{% if detail %}<a href="#results">Evaluation</a><a href="#predict">Predict</a>{% endif %}</nav>
+</div></header>
+<main class="wrap">
 <section id="data">
-    <h1>Sleep and lifestyle</h1>
-    <p><b>Active dataset</b> · {{ 'Uploaded CSV' if uploaded else 'Sleep Health and Lifestyle' }}</p>
-    <p>{{ audit.rows }} records · {{ audit.features }} predictors · Target: Sleep Disorder</p>
-    <div class="pair">
-    {% for title, series, limit in [('Class balance', audit.class_counts, audit.rows), ('Mean sleep by BMI category (hours)', means, 24)] %}
-        <div><h3>{{ title }}</h3>
-        {% for label, count in series.items() %}
-            <div class="bar">{{ label }}<meter min="0" max="{{ limit }}" value="{{ count }}"></meter>{{ count }}</div>
-        {% endfor %}
-        </div>
-    {% endfor %}
+    <div class="sky">
+        <svg class="night" viewBox="0 0 600 196" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+            <defs>
+              <radialGradient id="halo"><stop stop-color="#fff4c6" stop-opacity=".45"/><stop offset="1" stop-color="#ffdfba" stop-opacity="0"/></radialGradient>
+              <linearGradient id="ridge" x2="1" y2=".3"><stop stop-color="#544ca2"/><stop offset="1" stop-color="#ad91eb"/></linearGradient>
+              <path id="star" d="M0 -6Q0 0 5 0Q0 0 0 6Q0 0 -5 0Q0 0 0 -6" fill="white"/>
+              <path id="pine" d="M0 0l-6 14h3l-6 13h4l-7 14h24L5 27h4L3 14h3Z"/>
+            </defs>
+            <circle fill="url(#halo)" cx="392" cy="84" r="126"/>
+            <circle fill="#fff4da" cx="392" cy="84" r="39"/>
+            {% for i in range(65) %}
+            <circle fill="white" cx="{{ (i*83)%599 }}" cy="{{ (i*i*13+7)%140 }}" r="{{ 0.5+i%4*0.22 }}" opacity="{{ 0.35+i%5*0.13 }}"/>
+            {% endfor %}
+            <use href="#star" x="280" y="40"/><use href="#star" x="143" y="88"/><use href="#star" x="475" y="67"/>
+            <path fill="url(#ridge)" d="M0 196Q95 144 174 151T335 119T478 102T600 63V196"/>
+            <path fill="#6155ad" d="M20 196Q170 166 246 133T390 137T600 95V196"/>
+            <path fill="#443c88" d="M80 196Q165 119 293 157T488 143T600 110V196"/>
+            <path fill="#272454" d="M0 196Q107 142 215 177T465 166T600 130V196"/>
+            <g fill="#272454">
+            {% for i in range(35) %}
+            <use href="#pine" transform="translate({{ 438+i*5 }},{{ 170-i*1.25-(i%5)*3-i*i%11 }}) scale({{ 0.55+i%5*0.13 }})"/>
+            {% endfor %}
+            </g>
+        </svg>
+        <div class="eyebrow">{{ 'Uploaded CSV' if uploaded else 'Sleep Health and Lifestyle' }}</div>
+        <h1>Sleep disorder prediction</h1>
+        <div class="stats"><span>{{ audit.rows }} records</span><span>{{ audit.features }} features</span><span>Target: Sleep Disorder</span></div>
     </div>
-    <details><summary>Explore the 12 predictors and duplicate profiles</summary>
+    <div class="pair">
+        <div class="card">
+            <h3>Class distribution</h3>
+            <div class="balance">
+              {% set counts = audit.class_counts.values()|list %}
+              <div class="ring" aria-hidden="true" style="--a:{{ 100*counts[0]/audit.rows }}%;--b:{{ 100*(counts[0]+counts[1])/audit.rows }}%"><strong>{{ audit.rows }}<small>records</small></strong></div>
+              <div class="legend">
+                {% for label, count in audit.class_counts.items() %}
+                <div><i></i>{{ label }}<b>{{ count }}</b><span>{{ '%.1f'|format(count*100/audit.rows) }}%</span></div>
+                {% endfor %}
+              </div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Average sleep by BMI category</h3>
+            {% set limit = [8, means.values()|max|default(0)]|max %}
+            {% for label, hours in means.items() %}
+            <div class="bar"><span>{{ label }}</span><span class="track"><i style="width:{{ hours*100/limit }}%"></i></span><b>{{ '%.2f'|format(hours) }} h</b></div>
+            {% endfor %}
+        </div>
+    </div>
+    <details class="features"><summary>Explore features and duplicate profiles</summary>
         <p>{{ audit.numeric_ranges.keys()|join(', ') }}, {{ audit.categories.keys()|join(', ') }}.</p>
         <p>{{ audit.unique_profiles }} distinct profiles. {{ audit.conflicting_profiles }} have conflicting labels.</p>
     </details>
@@ -51,7 +88,7 @@
     {% endif %}
     <form class="tools" method="post" action="#lab">
         <input type="hidden" name="source" value="{{ source }}">
-        <label>Model<select name="model">{% for name in names %}
+        <label><span class="sr">Model</span><select name="model">{% for name in names %}
         <option {% if selected == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
         <button name="action" value="load">Load saved model</button>
         <button name="action" value="train">Train and save</button>
@@ -79,29 +116,29 @@
     <h2>{{ selected }} evaluation</h2>
     <p>Best parameters · {% for k,v in detail.params.items() %}{{ k }} = {{ v }}  {% endfor %}</p>
     <div class="pair">
-    <div><h3>Confusion matrix</h3><p>Rows are actual labels. Columns are predictions.</p>
+    <div class="card"><h3>Confusion matrix</h3><p>Rows are actual labels. Columns are predictions.</p>
     <div class="scroll"><table><tr><th></th>{% for label in labels %}<th>{{ label }}</th>{% endfor %}</tr>
     {% for row in detail.scores.confusion_matrix %}{% set i = loop.index0 %}
     <tr><th>{{ labels[i] }}</th>{% for n in row %}<td {% if loop.index0 == i %}class="active"{% endif %}>{{ n }}</td>{% endfor %}</tr>
     {% endfor %}</table></div></div>
-    <div><h3>ROC curves · one vs rest</h3>
+    <div class="card"><h3>ROC curves · one vs rest</h3>
     <svg viewBox="0 0 360 205" role="img" aria-label="ROC curves by category">
         <path d="M38 10 V172 H198 M38 172 L198 12" fill="none" stroke="#a7b5bf"/>
         <text x="26" y="176">0</text><text x="24" y="16">1</text><text x="196" y="185">1</text>
         <text x="65" y="201">False positive rate</text><text transform="translate(13 142) rotate(-90)">True positive rate</text>
         {% for label,curve in detail.scores.roc.items() %}
-        {% set color = ['#006b60','#bb4a19','#4556af'][loop.index0] %}
+        {% set color = ['#6652dc','#b75029','#007777'][loop.index0] %}
         <polyline fill="none" stroke="{{ color }}" stroke-width="2" points="{% for x in curve.fpr %}{{ 38+160*x }},{{ 172-160*curve.tpr[loop.index0] }} {% endfor %}"/>
         <text x="213" y="{{ 44*loop.index }}" fill="{{ color }}">{{ label }}</text>
         <text x="213" y="{{ 44*loop.index+16 }}">AUC {{ '%.3f'|format(curve.auc) }}</text>
         {% endfor %}
     </svg></div></div>
-    <h3>Feature importance</h3>
+    <div class="card importance"><h3>Feature importance</h3>
     {% set ranked = detail.importance|dictsort(by='value',reverse=true) %}
     <p>Shuffling {{ ranked[0][0] }} reduced training macro F1 the most. A larger drop means the model relied more on that field. Each score averages five shuffles.</p>
     {% for label, score in ranked[:5] %}
-    <div class="bar">{{ label }}<meter max="{{ ranked[0][1] }}" value="{{ score }}"></meter>{{ '%.3f'|format(score) }}</div>
-    {% endfor %}
+    <div class="bar">{{ label }}<meter max="{{ [ranked[0][1], 0.00001]|max }}" value="{{ score }}"></meter>{{ '%.3f'|format(score) }}</div>
+    {% endfor %}</div>
 </section>
 <section id="predict">
     <h2>Try a prediction with {{ selected }}</h2>
@@ -133,4 +170,21 @@
                 {% endfor %}
             </div>
 
-<button>Predict category</button></form></section>{% endif %}</main></body></html>
+<button>Predict category</button></form></section>{% endif %}</main>
+<script>
+const links = [...document.querySelectorAll('nav a')];
+function markSection() {
+  const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+  const current = bottom ? links.at(-1) : links.filter(a => document.querySelector(a.hash).getBoundingClientRect().top <= 140).pop() || links[0];
+  for (const link of links) {
+    if (link === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+markSection();
+window.addEventListener('scroll', markSection, {passive:true});
+document.addEventListener('submit', event => {
+  if (event.submitter?.value === 'train') event.submitter.textContent = 'Training…';
+});
+</script>
+</body></html>
